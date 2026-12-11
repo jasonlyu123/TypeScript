@@ -116,6 +116,53 @@ export const profileTitle = help/**/;
 	f.BaselineAutoImportsCompletions(t, []string{""})
 }
 
+func TestContentMapperImportStatementCompletion(t *testing.T) {
+	t.Parallel()
+	defer testutil.RecoverAndFail(t, "Panic on fourslash test")
+	f, done := newContentMapperFourslash(t, `// @Filename: /dep.ts
+export const existing = 1;
+export const helper = 2;
+
+// @Filename: /ProfileCard.vue
+<component name="ProfileCard">
+<script lang="ts">
+import { existing } from "./dep";
+[|import help/**/|]
+</script>
+`, contentmappertest.ComponentMapper, ".vue")
+	defer done()
+
+	f.VerifyCompletions(t, "", &fourslash.CompletionsExpectedList{
+		UserPreferences: &lsutil.UserPreferences{
+			IncludeCompletionsForModuleExports:    core.TSTrue,
+			IncludeCompletionsForImportStatements: core.TSTrue,
+		},
+		IsIncomplete: false,
+		ItemDefaults: &fourslash.CompletionsExpectedItemDefaults{
+			CommitCharacters: &[]string{},
+			EditRange:        Ignored,
+		},
+		Items: &fourslash.CompletionsExpectedItems{
+			Includes: []fourslash.CompletionsExpectedItem{
+				&lsproto.CompletionItem{
+					Label:      "helper",
+					InsertText: new(`import { helper } from "./dep";`),
+					Data: &lsproto.CompletionItemData{
+						AutoImport: &lsproto.AutoImportFix{ModuleSpecifier: "./dep"},
+					},
+					TextEdit: &lsproto.TextEditOrInsertReplaceEdit{
+						TextEdit: &lsproto.TextEdit{
+							NewText: `import { helper } from "./dep";`,
+							Range:   f.Ranges()[0].LSRange,
+						},
+					},
+					AdditionalTextEdits: fourslash.NoTextEdits,
+				},
+			},
+		},
+	})
+}
+
 func TestContentMapperAutoImportsAfterSynthesizedHeader(t *testing.T) {
 	t.Parallel()
 	defer testutil.RecoverAndFail(t, "Panic on fourslash test")

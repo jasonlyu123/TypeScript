@@ -81,7 +81,7 @@ func (l *LanguageService) filterContentMappedAutoImports(ctx context.Context, pr
 	}
 	filtered := list.Items[:0]
 	for _, item := range list.Items {
-		if item.Data == nil || item.Data.AutoImport == nil {
+		if item.Data == nil || item.Data.AutoImport == nil || item.Data.IsImportStatementCompletion {
 			filtered = append(filtered, item)
 			continue
 		}
